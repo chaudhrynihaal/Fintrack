@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Personal-Fiinance-Tracker",
+    "name": "FinTrack",
     "slug": "Personal-Fiinance-Tracker",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true
     },
@@ -20,6 +20,22 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-font",
+      "@react-native-community/datetimepicker",
+      [
+        "expo-notifications",
+        {
+          "color": "#0F9D8C"
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "b0012ce9-e930-4252-9a91-8b8f294c9f32"
+      }
+    },
+    "owner": "chaudhrynihaal"
   }
 }

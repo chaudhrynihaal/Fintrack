@@ -1,0 +1,36 @@
+import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import { CompositeScreenProps, NavigatorScreenParams } from '@react-navigation/native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+
+import { BankNotificationPayload } from './bankTransaction';
+import { CategoryKind } from './category';
+
+export type RootTabParamList = {
+  Home: undefined;
+  Transactions: undefined;
+  Ledger: undefined;
+  Budgets: undefined;
+  Notifications: undefined;
+  Settings: undefined;
+};
+
+export type RootStackParamList = {
+  Tabs: NavigatorScreenParams<RootTabParamList>;
+  AddTransaction: { transactionId?: string } | undefined;
+  PersonDetail: { personId: string };
+  AddLedgerEntry: { personId: string; entryId?: string };
+  ManageCategories: undefined;
+  FilterTransactions: undefined;
+  AddPerson: undefined;
+  SetBudget: { categoryId: string };
+  CategoryForm: { categoryId?: string; initialKind?: CategoryKind } | undefined;
+  CurrencyPicker: undefined;
+  ConfirmBankTransaction: { notificationId: string; payload: BankNotificationPayload };
+};
+
+export type TabScreenProps<T extends keyof RootTabParamList> = CompositeScreenProps<
+  BottomTabScreenProps<RootTabParamList, T>,
+  NativeStackScreenProps<RootStackParamList>
+>;
+
+export type StackScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<RootStackParamList, T>;
