@@ -3,6 +3,7 @@
     "name": "FinTrack",
     "slug": "Personal-Fiinance-Tracker",
     "version": "1.0.0",
+    "scheme": "fintrack",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -28,6 +29,12 @@
         "expo-notifications",
         {
           "color": "#0F9D8C"
+        }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "FinTrack uses your contacts to quickly add people to your ledger."
         }
       ]
     ],

@@ -12,3 +12,9 @@ export interface Category {
 }
 
 export type CategoryInput = Omit<Category, 'id'>;
+
+export interface CategoryBreakdownRow {
+  category: Category;
+  amount: number;
+  percentage: number;
+}

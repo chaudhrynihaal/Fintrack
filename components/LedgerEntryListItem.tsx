@@ -13,9 +13,16 @@ interface LedgerEntryListItemProps {
   currencyCode: string;
   onToggleSettled: () => void;
   onDelete: () => void;
+  onPress: () => void;
 }
 
-export default function LedgerEntryListItem({ entry, currencyCode, onToggleSettled, onDelete }: LedgerEntryListItemProps) {
+export default function LedgerEntryListItem({
+  entry,
+  currencyCode,
+  onToggleSettled,
+  onDelete,
+  onPress,
+}: LedgerEntryListItemProps) {
   const { theme } = useTheme();
   const swipeableRef = useRef<Swipeable>(null);
 
@@ -51,10 +58,13 @@ export default function LedgerEntryListItem({ entry, currencyCode, onToggleSettl
 
   return (
     <Swipeable ref={swipeableRef} renderRightActions={renderRightActions} overshootRight={false}>
-      <View style={[styles.row, { backgroundColor: theme.background.card, borderBottomColor: theme.divider }]}>
+      <Pressable
+        onPress={onPress}
+        style={[styles.row, { backgroundColor: theme.background.card, borderBottomColor: theme.divider }]}
+      >
         <View style={styles.details}>
           <Text style={[styles.direction, { color: theme.text.primary }]}>
-            {isOwedToMe ? 'They owe me' : 'I owe them'}
+            {isOwedToMe ? 'Receivable' : 'Payable'}
           </Text>
           {entry.note ? (
             <Text style={[styles.note, { color: theme.text.muted }]} numberOfLines={1}>
@@ -67,13 +77,28 @@ export default function LedgerEntryListItem({ entry, currencyCode, onToggleSettl
           <Text style={[styles.amount, { color: entry.settled ? theme.text.muted : amountColor }]}>
             {formatCurrency(entry.amount, currencyCode)}
           </Text>
-          {entry.settled && (
-            <View style={[styles.settledBadge, { backgroundColor: theme.background.secondary }]}>
+          {entry.settled ? (
+            <Pressable
+              onPress={onToggleSettled}
+              hitSlop={6}
+              style={[styles.settledBadge, { backgroundColor: theme.background.secondary }]}
+            >
               <Text style={[styles.settledText, { color: theme.text.muted }]}>Settled</Text>
-            </View>
+            </Pressable>
+          ) : (
+            <Pressable
+              onPress={onToggleSettled}
+              hitSlop={6}
+              style={[styles.markButton, { borderColor: theme.status.income }]}
+            >
+              <Ionicons name="checkmark" size={12} color={theme.status.income} />
+              <Text style={[styles.markButtonText, { color: theme.status.income }]}>
+                {isOwedToMe ? 'Mark Received' : 'Mark Paid'}
+              </Text>
+            </Pressable>
           )}
         </View>
-      </View>
+      </Pressable>
     </Swipeable>
   );
 }
@@ -117,6 +142,19 @@ const styles = StyleSheet.create({
   settledText: {
     fontSize: fontSize.xs,
     fontWeight: fontWeight.medium,
+  },
+  markButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  markButtonText: {
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.semibold,
   },
   actions: {
     flexDirection: 'row',

@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '../components';
-import { useLedger } from '../services';
+import { pickContactAsync, useLedger } from '../services';
 import { useTheme } from '../theme';
 import { fontSize, fontWeight, radius, spacing } from '../theme';
 import { StackScreenProps } from '../types';
@@ -15,14 +15,32 @@ export default function AddPersonScreen({ navigation }: Props) {
   const { theme, colorScheme } = useTheme();
   const { addPerson } = useLedger();
   const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [photoUri, setPhotoUri] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
+  const [picking, setPicking] = useState(false);
+
+  const handlePickContact = async () => {
+    setPicking(true);
+    try {
+      const picked = await pickContactAsync();
+      if (!picked) return;
+      setName(picked.name ?? '');
+      setPhone(picked.phone ?? '');
+      setPhotoUri(picked.photoUri);
+    } catch {
+      Alert.alert('Couldn’t Open Contacts', 'Something went wrong reading your contacts.');
+    } finally {
+      setPicking(false);
+    }
+  };
 
   const handleSubmit = async () => {
     const trimmed = name.trim();
     if (!trimmed) return;
     setSaving(true);
     try {
-      await addPerson(trimmed);
+      await addPerson({ name: trimmed, phone: phone.trim() || undefined, photoUri });
       navigation.goBack();
     } finally {
       setSaving(false);
@@ -39,7 +57,24 @@ export default function AddPersonScreen({ navigation }: Props) {
       </View>
 
       <View style={styles.content}>
-        <Text style={[styles.label, { color: theme.text.secondary }]}>Name</Text>
+        <Pressable
+          onPress={handlePickContact}
+          style={[styles.contactButton, { backgroundColor: theme.background.secondary, borderColor: theme.border }]}
+        >
+          {photoUri ? (
+            <Image source={{ uri: photoUri }} style={styles.avatar} />
+          ) : (
+            <View style={[styles.avatarPlaceholder, { backgroundColor: `${theme.accent}22` }]}>
+              <Ionicons name="person" size={18} color={theme.accent} />
+            </View>
+          )}
+          <Text style={[styles.contactButtonText, { color: theme.text.primary }]}>
+            {picking ? 'Opening Contacts…' : 'Choose from Contacts'}
+          </Text>
+          <Ionicons name="chevron-forward" size={18} color={theme.text.muted} />
+        </Pressable>
+
+        <Text style={[styles.label, { color: theme.text.secondary, marginTop: spacing.lg }]}>Name</Text>
         <TextInput
           value={name}
           onChangeText={setName}
@@ -51,6 +86,21 @@ export default function AddPersonScreen({ navigation }: Props) {
             { color: theme.text.primary, backgroundColor: theme.background.secondary, borderColor: theme.border },
           ]}
           autoFocus
+          returnKeyType="next"
+        />
+
+        <Text style={[styles.label, { color: theme.text.secondary, marginTop: spacing.lg }]}>Phone (optional)</Text>
+        <TextInput
+          value={phone}
+          onChangeText={setPhone}
+          placeholder="e.g. 0300 1234567"
+          placeholderTextColor={theme.text.muted}
+          keyboardAppearance={colorScheme}
+          keyboardType="phone-pad"
+          style={[
+            styles.input,
+            { color: theme.text.primary, backgroundColor: theme.background.secondary, borderColor: theme.border },
+          ]}
           returnKeyType="done"
           onSubmitEditing={handleSubmit}
         />
@@ -80,6 +130,32 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: spacing.lg,
+  },
+  contactButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  contactButtonText: {
+    flex: 1,
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.medium,
+  },
+  avatar: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.full,
+  },
+  avatarPlaceholder: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   label: {
     fontSize: fontSize.sm,

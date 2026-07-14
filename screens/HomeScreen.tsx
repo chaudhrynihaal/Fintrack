@@ -7,13 +7,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Card,
   CategoryBreakdownChart,
-  CategoryBreakdownRow,
   EmptyState,
   FloatingActionButton,
   TransactionListItem,
 } from '../components';
-import { formatCurrency, isSameMonth, useCategories, useSettings, useTransactions } from '../services';
-import { Category, TabScreenProps, Transaction, TransactionType } from '../types';
+import { computeBreakdown, formatCurrency, isSameMonth, useCategories, useSettings, useTransactions } from '../services';
+import { CategoryBreakdownRow, TabScreenProps } from '../types';
 import { useTheme } from '../theme';
 import { fontSize, fontWeight, spacing } from '../theme';
 
@@ -21,40 +20,19 @@ type Props = TabScreenProps<'Home'>;
 
 const RECENT_COUNT = 5;
 
-const FALLBACK_BREAKDOWN_CATEGORY: Category = {
-  id: 'other',
-  name: 'Other',
-  icon: 'ellipsis-horizontal',
-  color: '#7F8C8D',
-  kind: 'any',
-};
-
-function computeBreakdown(
-  transactions: Transaction[],
-  type: TransactionType,
-  categoryById: Map<string, Category>
-): CategoryBreakdownRow[] {
-  const byCategory = new Map<string, number>();
-  for (const t of transactions) {
-    if (t.type !== type) continue;
-    byCategory.set(t.categoryId, (byCategory.get(t.categoryId) ?? 0) + t.amount);
-  }
-  const total = Array.from(byCategory.values()).reduce((sum, v) => sum + v, 0);
-  return Array.from(byCategory.entries())
-    .map(([categoryId, amount]) => ({
-      category: categoryById.get(categoryId) ?? { ...FALLBACK_BREAKDOWN_CATEGORY, id: categoryId },
-      amount,
-      percentage: total > 0 ? amount / total : 0,
-    }))
-    .sort((a, b) => b.amount - a.amount);
-}
-
 export default function HomeScreen({ navigation }: Props) {
   const { theme } = useTheme();
   const { transactions, removeTransaction, refresh: refreshTransactions } = useTransactions();
   const { categories, refresh: refreshCategories } = useCategories();
   const { settings } = useSettings();
-  const [savingsRevealed, setSavingsRevealed] = useState(false);
+  const [revealedAmounts, setRevealedAmounts] = useState<Record<string, boolean>>({});
+  const toggleAmountRevealed = useCallback((key: string) => {
+    setRevealedAmounts((prev) => ({ ...prev, [key]: !prev[key] }));
+  }, []);
+  const isMasked = useCallback(
+    (key: string) => settings.hideAmounts && !revealedAmounts[key],
+    [settings.hideAmounts, revealedAmounts]
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -118,39 +96,58 @@ export default function HomeScreen({ navigation }: Props) {
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background.primary }]} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={[styles.month, { color: theme.text.secondary }]}>{monthLabel}</Text>
-        <Text style={[styles.balance, { color: balance >= 0 ? theme.status.income : theme.status.expense }]}>
-          {formatCurrency(balance, settings.currencyCode)}
+        <Pressable onPress={() => toggleAmountRevealed('balance')} disabled={!settings.hideAmounts}>
+          <Text style={[styles.balance, { color: balance >= 0 ? theme.status.income : theme.status.expense }]}>
+            {isMasked('balance') ? '••••••' : formatCurrency(balance, settings.currencyCode)}
+          </Text>
+        </Pressable>
+        <Text style={[styles.balanceLabel, { color: theme.text.muted }]}>
+          {settings.hideAmounts ? 'Balance this month · tap to reveal' : 'Balance this month'}
         </Text>
-        <Text style={[styles.balanceLabel, { color: theme.text.muted }]}>Balance this month</Text>
 
         <View style={styles.summaryRow}>
-          <Card style={styles.summaryCard}>
-            <View style={styles.summaryHeader}>
-              <Ionicons name="arrow-down-circle" size={16} color={theme.status.income} />
-              <Text style={[styles.summaryLabel, { color: theme.text.secondary }]}>Income</Text>
-            </View>
-            <Text style={[styles.summaryAmount, { color: theme.status.income }]} numberOfLines={1} adjustsFontSizeToFit>
-              {formatCurrency(totalIncome, settings.currencyCode)}
-            </Text>
-          </Card>
-          <Card style={styles.summaryCard}>
-            <View style={styles.summaryHeader}>
-              <Ionicons name="arrow-up-circle" size={16} color={theme.status.expense} />
-              <Text style={[styles.summaryLabel, { color: theme.text.secondary }]}>Expenses</Text>
-            </View>
-            <Text style={[styles.summaryAmount, { color: theme.status.expense }]} numberOfLines={1} adjustsFontSizeToFit>
-              {formatCurrency(totalExpense, settings.currencyCode)}
-            </Text>
-          </Card>
-          <Card style={styles.summaryCard}>
-            <View style={styles.summaryHeader}>
-              <Ionicons name="trending-up" size={16} color={theme.status.saving} />
-              <Text style={[styles.summaryLabel, { color: theme.text.secondary }]}>Savings</Text>
-            </View>
-            <Text style={[styles.summaryAmount, { color: theme.status.saving }]} numberOfLines={1} adjustsFontSizeToFit>
-              {formatCurrency(totalSaving, settings.currencyCode)}
-            </Text>
-          </Card>
+          <Pressable
+            style={styles.summaryCardWrapper}
+            onPress={() => navigation.navigate('CategoryBreakdown', { type: 'income' })}
+          >
+            <Card style={styles.summaryCard}>
+              <View style={styles.summaryHeader}>
+                <Ionicons name="arrow-down-circle" size={16} color={theme.status.income} />
+                <Text style={[styles.summaryLabel, { color: theme.text.secondary }]}>Income</Text>
+              </View>
+              <Text style={[styles.summaryAmount, { color: theme.status.income }]} numberOfLines={1} adjustsFontSizeToFit>
+                {isMasked('income') ? '••••' : formatCurrency(totalIncome, settings.currencyCode)}
+              </Text>
+            </Card>
+          </Pressable>
+          <Pressable
+            style={styles.summaryCardWrapper}
+            onPress={() => navigation.navigate('CategoryBreakdown', { type: 'expense' })}
+          >
+            <Card style={styles.summaryCard}>
+              <View style={styles.summaryHeader}>
+                <Ionicons name="arrow-up-circle" size={16} color={theme.status.expense} />
+                <Text style={[styles.summaryLabel, { color: theme.text.secondary }]}>Expenses</Text>
+              </View>
+              <Text style={[styles.summaryAmount, { color: theme.status.expense }]} numberOfLines={1} adjustsFontSizeToFit>
+                {isMasked('expense') ? '••••' : formatCurrency(totalExpense, settings.currencyCode)}
+              </Text>
+            </Card>
+          </Pressable>
+          <Pressable
+            style={styles.summaryCardWrapper}
+            onPress={() => navigation.navigate('CategoryBreakdown', { type: 'saving' })}
+          >
+            <Card style={styles.summaryCard}>
+              <View style={styles.summaryHeader}>
+                <Ionicons name="trending-up" size={16} color={theme.status.saving} />
+                <Text style={[styles.summaryLabel, { color: theme.text.secondary }]}>Savings</Text>
+              </View>
+              <Text style={[styles.summaryAmount, { color: theme.status.saving }]} numberOfLines={1} adjustsFontSizeToFit>
+                {isMasked('saving') ? '••••' : formatCurrency(totalSaving, settings.currencyCode)}
+              </Text>
+            </Card>
+          </Pressable>
         </View>
 
         <BreakdownSection
@@ -158,21 +155,27 @@ export default function HomeScreen({ navigation }: Props) {
           rows={expenseBreakdown}
           currencyCode={settings.currencyCode}
           emptyMessage="Add an expense to see the breakdown."
+          onPress={() => navigation.navigate('CategoryBreakdown', { type: 'expense' })}
         />
         <BreakdownSection
           title="Income by Category"
           rows={incomeBreakdown}
           currencyCode={settings.currencyCode}
           emptyMessage="Add income to see the breakdown."
+          revealable={settings.hideAmounts}
+          revealed={!isMasked('income')}
+          onToggleReveal={() => toggleAmountRevealed('income')}
+          onPress={() => navigation.navigate('CategoryBreakdown', { type: 'income' })}
         />
         <BreakdownSection
           title="Savings by Category"
           rows={savingBreakdown}
           currencyCode={settings.currencyCode}
           emptyMessage="Add a savings transaction to see the breakdown."
-          revealable
-          revealed={savingsRevealed}
-          onToggleReveal={() => setSavingsRevealed((prev) => !prev)}
+          revealable={settings.hideAmounts}
+          revealed={!isMasked('saving')}
+          onToggleReveal={() => toggleAmountRevealed('saving')}
+          onPress={() => navigation.navigate('CategoryBreakdown', { type: 'saving' })}
         />
 
         <View style={styles.sectionHeaderRow}>
@@ -214,6 +217,7 @@ interface BreakdownSectionProps {
   revealable?: boolean;
   revealed?: boolean;
   onToggleReveal?: () => void;
+  onPress: () => void;
 }
 
 function BreakdownSection({
@@ -224,15 +228,17 @@ function BreakdownSection({
   revealable,
   revealed,
   onToggleReveal,
+  onPress,
 }: BreakdownSectionProps) {
   const { theme } = useTheme();
   const isHidden = revealable && !revealed;
+  const subject = title.replace(' by Category', '');
 
   return (
     <>
       <View style={styles.sectionHeaderRow}>
         <Text style={[styles.sectionTitle, { color: theme.text.primary }]}>{title}</Text>
-        {revealable && rows.length > 0 && (
+        {revealable && rows.length > 0 && onToggleReveal && (
           <Pressable onPress={onToggleReveal} hitSlop={12} style={styles.revealButton}>
             <Ionicons name={revealed ? 'eye-off-outline' : 'eye-outline'} size={18} color={theme.text.secondary} />
             <Text style={[styles.revealLabel, { color: theme.text.secondary }]}>{revealed ? 'Hide' : 'Show'}</Text>
@@ -246,13 +252,19 @@ function BreakdownSection({
       ) : isHidden ? (
         <Pressable onPress={onToggleReveal}>
           <Card style={styles.breakdownCard}>
-            <EmptyState icon="eye-off-outline" title="Savings hidden" message="Tap to view your savings breakdown." />
+            <EmptyState
+              icon="eye-off-outline"
+              title={`${subject} hidden`}
+              message={`Tap to view your ${subject.toLowerCase()} breakdown.`}
+            />
           </Card>
         </Pressable>
       ) : (
-        <Card style={styles.breakdownCard}>
-          <CategoryBreakdownChart rows={rows} currencyCode={currencyCode} />
-        </Card>
+        <Pressable onPress={onPress}>
+          <Card style={styles.breakdownCard}>
+            <CategoryBreakdownChart rows={rows} currencyCode={currencyCode} />
+          </Card>
+        </Pressable>
       )}
     </>
   );
@@ -285,8 +297,10 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginBottom: spacing.xl,
   },
-  summaryCard: {
+  summaryCardWrapper: {
     flex: 1,
+  },
+  summaryCard: {
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
   },

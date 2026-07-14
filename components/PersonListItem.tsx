@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatCurrency } from '../services';
 import { PersonBalance } from '../types';
@@ -7,32 +7,40 @@ import { fontSize, fontWeight, radius, spacing } from '../theme';
 
 interface PersonListItemProps {
   name: string;
+  phone?: string;
+  photoUri?: string;
   balance: PersonBalance;
   currencyCode: string;
   onPress: () => void;
 }
 
-export default function PersonListItem({ name, balance, currencyCode, onPress }: PersonListItemProps) {
+export default function PersonListItem({ name, phone, photoUri, balance, currencyCode, onPress }: PersonListItemProps) {
   const { theme } = useTheme();
 
   const isSettled = balance.net === 0;
   const isOwedToMe = balance.net > 0;
   const amountColor = isSettled ? theme.text.muted : isOwedToMe ? theme.status.income : theme.status.expense;
-  const statusLabel = isSettled ? 'Settled up' : isOwedToMe ? 'Owes you' : 'You owe';
+  const statusLabel = isSettled ? 'Settled up' : isOwedToMe ? 'Receivable' : 'Payable';
 
   return (
     <Pressable
       onPress={onPress}
       style={[styles.row, { backgroundColor: theme.background.card, borderBottomColor: theme.divider }]}
     >
-      <View style={[styles.avatar, { backgroundColor: `${theme.accent}22` }]}>
-        <Text style={[styles.avatarText, { color: theme.accent }]}>{name.charAt(0).toUpperCase()}</Text>
-      </View>
+      {photoUri ? (
+        <Image source={{ uri: photoUri }} style={styles.avatarImage} />
+      ) : (
+        <View style={[styles.avatar, { backgroundColor: `${theme.accent}22` }]}>
+          <Text style={[styles.avatarText, { color: theme.accent }]}>{name.charAt(0).toUpperCase()}</Text>
+        </View>
+      )}
       <View style={styles.details}>
         <Text style={[styles.name, { color: theme.text.primary }]} numberOfLines={1}>
           {name}
         </Text>
-        <Text style={[styles.status, { color: theme.text.muted }]}>{statusLabel}</Text>
+        <Text style={[styles.status, { color: theme.text.muted }]} numberOfLines={1}>
+          {phone ? `${statusLabel} · ${phone}` : statusLabel}
+        </Text>
       </View>
       {!isSettled && (
         <Text style={[styles.amount, { color: amountColor }]}>
@@ -58,6 +66,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  avatarImage: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.full,
   },
   avatarText: {
     fontSize: fontSize.lg,

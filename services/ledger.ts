@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { STORAGE_KEYS } from '../constants';
-import { LedgerEntry, LedgerEntryInput, Person, PersonBalance } from '../types';
+import { LedgerEntry, LedgerEntryInput, Person, PersonBalance, PersonInput } from '../types';
 
 import { generateId } from './id';
 import { readJSON, writeJSON } from './storage';
@@ -14,9 +14,9 @@ async function saveAllPeople(people: Person[]): Promise<void> {
   await writeJSON(STORAGE_KEYS.PEOPLE, people);
 }
 
-async function addPerson(name: string): Promise<Person> {
+async function addPerson(input: PersonInput): Promise<Person> {
   const people = await getAllPeople();
-  const person: Person = { id: generateId(), name, createdAt: new Date().toISOString() };
+  const person: Person = { ...input, id: generateId(), createdAt: new Date().toISOString() };
   await saveAllPeople([...people, person]);
   return person;
 }
@@ -105,8 +105,8 @@ export function useLedger() {
   }, [refresh]);
 
   const addPerson = useCallback(
-    async (name: string) => {
-      const person = await ledgerService.addPerson(name);
+    async (input: PersonInput) => {
+      const person = await ledgerService.addPerson(input);
       await refresh();
       return person;
     },
@@ -167,7 +167,13 @@ export function useLedger() {
   }, [entries]);
 
   const getEntriesForPerson = useCallback(
-    (personId: string) => entries.filter((e) => e.personId === personId).sort((a, b) => b.date.localeCompare(a.date)),
+    (personId: string) =>
+      entries
+        .filter((e) => e.personId === personId)
+        .sort((a, b) => {
+          if (a.settled !== b.settled) return a.settled ? 1 : -1;
+          return b.date.localeCompare(a.date);
+        }),
     [entries]
   );
 

@@ -4,6 +4,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { BankNotificationPayload } from './bankTransaction';
 import { CategoryKind } from './category';
+import { TransactionType } from './transaction';
 
 export type RootTabParamList = {
   Home: undefined;
@@ -26,6 +27,7 @@ export type RootStackParamList = {
   CategoryForm: { categoryId?: string; initialKind?: CategoryKind } | undefined;
   CurrencyPicker: undefined;
   ConfirmBankTransaction: { notificationId: string; payload: BankNotificationPayload };
+  CategoryBreakdown: { type: TransactionType };
 };
 
 export type TabScreenProps<T extends keyof RootTabParamList> = CompositeScreenProps<

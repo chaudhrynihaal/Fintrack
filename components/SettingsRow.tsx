@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { useTheme } from '../theme';
 import { fontSize, fontWeight, spacing } from '../theme';
@@ -9,22 +9,41 @@ interface SettingsRowProps {
   label: string;
   value?: string;
   destructive?: boolean;
-  onPress: () => void;
+  onPress?: () => void;
+  toggle?: { value: boolean; onValueChange: (value: boolean) => void };
 }
 
-export default function SettingsRow({ icon, label, value, destructive, onPress }: SettingsRowProps) {
+export default function SettingsRow({ icon, label, value, destructive, onPress, toggle }: SettingsRowProps) {
   const { theme } = useTheme();
   const labelColor = destructive ? theme.status.expense : theme.text.primary;
 
-  return (
-    <Pressable
-      onPress={onPress}
-      style={[styles.row, { backgroundColor: theme.background.card, borderBottomColor: theme.divider }]}
-    >
+  const rowStyle = [styles.row, { backgroundColor: theme.background.card, borderBottomColor: theme.divider }];
+  const content = (
+    <>
       <Ionicons name={icon} size={20} color={labelColor} />
       <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
-      {value ? <Text style={[styles.value, { color: theme.text.muted }]}>{value}</Text> : null}
-      {!destructive && <Ionicons name="chevron-forward" size={18} color={theme.text.muted} />}
+      {toggle ? (
+        <Switch
+          value={toggle.value}
+          onValueChange={toggle.onValueChange}
+          trackColor={{ false: theme.border, true: theme.accent }}
+        />
+      ) : (
+        <>
+          {value ? <Text style={[styles.value, { color: theme.text.muted }]}>{value}</Text> : null}
+          {!destructive && <Ionicons name="chevron-forward" size={18} color={theme.text.muted} />}
+        </>
+      )}
+    </>
+  );
+
+  if (toggle) {
+    return <View style={rowStyle}>{content}</View>;
+  }
+
+  return (
+    <Pressable onPress={onPress} style={rowStyle}>
+      {content}
     </Pressable>
   );
 }

@@ -95,8 +95,8 @@ export default function AddLedgerEntryScreen({ navigation, route }: Props) {
         <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <SegmentedControl
             segments={[
-              { value: 'they_owe', label: 'They Owe Me', activeColor: theme.status.income },
-              { value: 'i_owe', label: 'I Owe Them', activeColor: theme.status.expense },
+              { value: 'they_owe', label: 'Receivable', activeColor: theme.status.income },
+              { value: 'i_owe', label: 'Payable', activeColor: theme.status.expense },
             ]}
             value={direction}
             onChange={setDirection}

@@ -1,4 +1,5 @@
 import { useFocusEffect } from '@react-navigation/native';
+import Constants from 'expo-constants';
 import { useCallback, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -6,8 +7,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PushTokenCard, SegmentedControl, SettingsRow } from '../components';
 import { getCurrencySymbol } from '../constants';
 import {
+  bankNotificationsService,
   clearAllData,
+  exportBackup,
   exportTransactionsCsv,
+  importBackup,
   useCategories,
   useSettings,
   useTransactions,
@@ -20,11 +24,13 @@ type Props = TabScreenProps<'Settings'>;
 
 export default function SettingsScreen({ navigation }: Props) {
   const { theme, mode, setMode } = useTheme();
-  const { settings, refresh: refreshSettings } = useSettings();
+  const { settings, refresh: refreshSettings, setHideAmounts } = useSettings();
   const { categories, refresh: refreshCategories } = useCategories();
   const { transactions, refresh: refreshTransactions } = useTransactions();
 
   const [exporting, setExporting] = useState(false);
+  const [backingUp, setBackingUp] = useState(false);
+  const [restoring, setRestoring] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -68,13 +74,70 @@ export default function SettingsScreen({ navigation }: Props) {
     );
   };
 
+  const handleExportBackup = async () => {
+    setBackingUp(true);
+    try {
+      await exportBackup();
+    } catch {
+      Alert.alert('Backup Failed', 'Something went wrong while creating your backup.');
+    } finally {
+      setBackingUp(false);
+    }
+  };
+
+  const handleImportBackup = () => {
+    Alert.alert(
+      'Restore from Backup',
+      'This will replace all current data with the contents of the backup file. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Restore',
+          style: 'destructive',
+          onPress: async () => {
+            setRestoring(true);
+            try {
+              const result = await importBackup();
+              if (result === 'imported') {
+                await Promise.all([refreshSettings(), refreshCategories(), refreshTransactions()]);
+                Alert.alert('Restore Complete', 'Your data has been restored from the backup.');
+              }
+            } catch {
+              Alert.alert('Restore Failed', 'This file could not be read as a valid FinTrack backup.');
+            } finally {
+              setRestoring(false);
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleClearNotifications = () => {
+    Alert.alert(
+      'Clear Notification History',
+      'This removes all bank alert notifications (pending, confirmed, and discarded). This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Clear',
+          style: 'destructive',
+          onPress: async () => {
+            await bankNotificationsService.clearAll();
+            Alert.alert('Cleared', 'Notification history has been cleared.');
+          },
+        },
+      ]
+    );
+  };
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background.primary }]} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={[styles.title, { color: theme.text.primary }]}>Settings</Text>
 
         <Text style={[styles.sectionTitle, { color: theme.text.secondary }]}>Appearance</Text>
-        <View style={styles.themeCard}>
+        <View style={[styles.themeCard, { backgroundColor: theme.background.card }]}>
           <SegmentedControl<ThemeMode>
             segments={[
               { value: 'light', label: 'Light' },
@@ -97,6 +160,29 @@ export default function SettingsScreen({ navigation }: Props) {
           <SettingsRow icon="pricetags-outline" label="Manage Categories" onPress={() => navigation.navigate('ManageCategories')} />
         </View>
 
+        <Text style={[styles.sectionTitle, { color: theme.text.secondary }]}>Privacy</Text>
+        <View style={styles.sectionGroup}>
+          <SettingsRow
+            icon="eye-off-outline"
+            label="Hide Amounts by Default"
+            toggle={{ value: settings.hideAmounts, onValueChange: setHideAmounts }}
+          />
+        </View>
+
+        <Text style={[styles.sectionTitle, { color: theme.text.secondary }]}>Notifications</Text>
+        <View style={styles.sectionGroup}>
+          <SettingsRow
+            icon="navigate-outline"
+            label="Bank Alerts Inbox"
+            onPress={() => navigation.navigate('Notifications')}
+          />
+          <SettingsRow
+            icon="notifications-off-outline"
+            label="Clear Notification History"
+            onPress={handleClearNotifications}
+          />
+        </View>
+
         <Text style={[styles.sectionTitle, { color: theme.text.secondary }]}>Data</Text>
         <View style={styles.sectionGroup}>
           <SettingsRow
@@ -104,13 +190,25 @@ export default function SettingsScreen({ navigation }: Props) {
             label={exporting ? 'Exporting…' : 'Export as CSV'}
             onPress={handleExportCsv}
           />
+          <SettingsRow
+            icon="cloud-upload-outline"
+            label={backingUp ? 'Backing Up…' : 'Backup Data'}
+            onPress={handleExportBackup}
+          />
+          <SettingsRow
+            icon="cloud-download-outline"
+            label={restoring ? 'Restoring…' : 'Restore from Backup'}
+            onPress={handleImportBackup}
+          />
           <SettingsRow icon="trash-outline" label="Clear All Data" destructive onPress={handleClearData} />
         </View>
 
         <Text style={[styles.sectionTitle, { color: theme.text.secondary }]}>Developer</Text>
         <PushTokenCard />
 
-        <Text style={[styles.footer, { color: theme.text.muted }]}>FinTrack v1.0.0</Text>
+        <Text style={[styles.footer, { color: theme.text.muted }]}>
+          FinTrack v{Constants.expoConfig?.version ?? '1.0.0'}
+        </Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -139,6 +237,8 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   themeCard: {
+    borderRadius: 12,
+    padding: spacing.sm,
     marginBottom: spacing.md,
   },
   sectionGroup: {

@@ -45,14 +45,14 @@ export default function LedgerScreen({ navigation }: Props) {
           <Card style={styles.overviewCard}>
             <View style={styles.overviewRow}>
               <View style={styles.overviewItem}>
-                <Text style={[styles.overviewLabel, { color: theme.text.secondary }]}>You Owe</Text>
+                <Text style={[styles.overviewLabel, { color: theme.text.secondary }]}>Payables</Text>
                 <Text style={[styles.overviewAmount, { color: theme.status.expense }]}>
                   {formatCurrency(overview.totalIOwe, settings.currencyCode)}
                 </Text>
               </View>
               <View style={[styles.overviewDivider, { backgroundColor: theme.divider }]} />
               <View style={styles.overviewItem}>
-                <Text style={[styles.overviewLabel, { color: theme.text.secondary }]}>Owed to You</Text>
+                <Text style={[styles.overviewLabel, { color: theme.text.secondary }]}>Receivables</Text>
                 <Text style={[styles.overviewAmount, { color: theme.status.income }]}>
                   {formatCurrency(overview.totalOwedToMe, settings.currencyCode)}
                 </Text>
@@ -63,6 +63,8 @@ export default function LedgerScreen({ navigation }: Props) {
         renderItem={({ item }) => (
           <PersonListItem
             name={item.name}
+            phone={item.phone}
+            photoUri={item.photoUri}
             balance={getBalanceForPerson(item.id)}
             currencyCode={settings.currencyCode}
             onPress={() => navigation.navigate('PersonDetail', { personId: item.id })}

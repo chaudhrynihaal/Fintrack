@@ -1,14 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useMemo } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Card, EmptyState, LedgerEntryListItem } from '../components';
-import { formatCurrency } from '../services';
+import { formatCurrency, sendWhatsAppReminder } from '../services';
 import { useLedger, useSettings } from '../services';
 import { useTheme } from '../theme';
-import { fontSize, fontWeight, spacing } from '../theme';
+import { fontSize, fontWeight, radius, spacing } from '../theme';
 import { StackScreenProps } from '../types';
 
 type Props = StackScreenProps<'PersonDetail'>;
@@ -33,7 +33,18 @@ export default function PersonDetailScreen({ navigation, route }: Props) {
   const isSettled = balance.net === 0;
   const isOwedToMe = balance.net > 0;
   const balanceColor = isSettled ? theme.text.muted : isOwedToMe ? theme.status.income : theme.status.expense;
-  const balanceLabel = isSettled ? 'Settled up' : isOwedToMe ? 'Owes you' : 'You owe them';
+  const balanceLabel = isSettled ? 'Settled up' : isOwedToMe ? 'Receivable' : 'Payable';
+
+  const handleRemind = () => {
+    if (!person?.phone) return;
+    const amountText = formatCurrency(Math.abs(balance.net), settings.currencyCode);
+    const message = isOwedToMe
+      ? `📋 *Payment Reminder*\n\nHi ${person.name}, this is an automated reminder that you have an outstanding balance of ${amountText}.\n\n_Sent automatically via FinTrack_`
+      : `📋 *Payment Reminder*\n\nHi ${person.name}, this is an automated reminder that I owe you an outstanding balance of ${amountText}.\n\nThis will be settled shortly.\n\n_Sent automatically via FinTrack_`;
+    sendWhatsAppReminder(person.phone, message).catch(() => {
+      Alert.alert('Couldn’t Open WhatsApp', 'Make sure WhatsApp is installed and try again.');
+    });
+  };
 
   const handleDeletePerson = () => {
     Alert.alert('Delete Person', `Remove ${person?.name ?? 'this person'} and all their entries?`, [
@@ -70,6 +81,24 @@ export default function PersonDetailScreen({ navigation, route }: Props) {
         refreshing={loading}
         ListHeaderComponent={
           <>
+            {(person?.phone || person?.photoUri) && (
+              <View style={styles.contactRow}>
+                {person?.photoUri ? (
+                  <Image source={{ uri: person.photoUri }} style={styles.contactAvatarImage} />
+                ) : (
+                  <View style={[styles.contactAvatar, { backgroundColor: `${theme.accent}22` }]}>
+                    <Text style={[styles.contactAvatarText, { color: theme.accent }]}>
+                      {(person?.name ?? '?').charAt(0).toUpperCase()}
+                    </Text>
+                  </View>
+                )}
+                {person?.phone && (
+                  <Pressable onPress={() => Linking.openURL(`tel:${person.phone}`)} hitSlop={8}>
+                    <Text style={[styles.contactPhone, { color: theme.accent }]}>{person.phone}</Text>
+                  </Pressable>
+                )}
+              </View>
+            )}
             <Card style={styles.balanceCard}>
               <Text style={[styles.balanceLabel, { color: theme.text.secondary }]}>{balanceLabel}</Text>
               {!isSettled && (
@@ -78,13 +107,21 @@ export default function PersonDetailScreen({ navigation, route }: Props) {
                 </Text>
               )}
             </Card>
-            <Pressable
-              onPress={() => navigation.navigate('AddLedgerEntry', { personId })}
-              style={[styles.addEntryButton, { backgroundColor: theme.accent }]}
-            >
-              <Ionicons name="add" size={18} color={theme.text.inverse} />
-              <Text style={[styles.addEntryLabel, { color: theme.text.inverse }]}>Add Entry</Text>
-            </Pressable>
+            <View style={styles.actionRow}>
+              {!isSettled && person?.phone && (
+                <Pressable onPress={handleRemind} style={[styles.remindButton, { borderColor: '#25D366' }]}>
+                  <Ionicons name="logo-whatsapp" size={18} color="#25D366" />
+                  <Text style={[styles.remindLabel, { color: '#25D366' }]}>Remind</Text>
+                </Pressable>
+              )}
+              <Pressable
+                onPress={() => navigation.navigate('AddLedgerEntry', { personId })}
+                style={[styles.addEntryButton, { backgroundColor: theme.accent }]}
+              >
+                <Ionicons name="add" size={18} color={theme.text.inverse} />
+                <Text style={[styles.addEntryLabel, { color: theme.text.inverse }]}>Add Entry</Text>
+              </Pressable>
+            </View>
           </>
         }
         renderItem={({ item }) => (
@@ -93,6 +130,7 @@ export default function PersonDetailScreen({ navigation, route }: Props) {
             currencyCode={settings.currencyCode}
             onToggleSettled={() => setSettled(item.id, !item.settled)}
             onDelete={() => removeEntry(item.id)}
+            onPress={() => navigation.navigate('AddLedgerEntry', { personId, entryId: item.id })}
           />
         )}
         ListEmptyComponent={
@@ -122,6 +160,31 @@ const styles = StyleSheet.create({
     flex: 1,
     textAlign: 'center',
   },
+  contactRow: {
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginBottom: spacing.md,
+  },
+  contactAvatar: {
+    width: 96,
+    height: 96,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  contactAvatarImage: {
+    width: 96,
+    height: 96,
+    borderRadius: radius.full,
+  },
+  contactAvatarText: {
+    fontSize: fontSize.xxxl,
+    fontWeight: fontWeight.bold,
+  },
+  contactPhone: {
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.semibold,
+  },
   balanceCard: {
     marginHorizontal: spacing.lg,
     marginBottom: spacing.md,
@@ -136,17 +199,36 @@ const styles = StyleSheet.create({
     fontSize: fontSize.xxxl,
     fontWeight: fontWeight.bold,
   },
+  actionRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.md,
+  },
   addEntryButton: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
-    marginHorizontal: spacing.lg,
-    marginBottom: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: 10,
   },
   addEntryLabel: {
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.semibold,
+  },
+  remindButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.sm,
+    borderRadius: 10,
+    borderWidth: 1.5,
+  },
+  remindLabel: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
   },

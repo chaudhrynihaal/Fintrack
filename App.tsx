@@ -11,6 +11,7 @@ import {
   AddPersonScreen,
   AddTransactionScreen,
   BudgetsScreen,
+  CategoryBreakdownScreen,
   CategoryFormScreen,
   ConfirmBankTransactionScreen,
   CurrencyPickerScreen,
@@ -25,7 +26,7 @@ import {
   TransactionFilterProvider,
   TransactionsScreen,
 } from './screens';
-import { useBankNotifications, useBankTransactionListener } from './services';
+import { SettingsProvider, useBankNotifications, useBankSmsDeepLink, useBankTransactionListener } from './services';
 import { RootStackParamList, RootTabParamList } from './types';
 import { getNavigationTheme, ThemeProvider, useTheme } from './theme';
 
@@ -70,9 +71,9 @@ function TabNavigator() {
       })}
     >
       <Tab.Screen name="Home" component={HomeScreen} options={{ headerShown: false }} />
-      <Tab.Screen name="Transactions" component={TransactionsScreen} options={{ headerShown: false }} />
       <Tab.Screen name="Ledger" component={LedgerScreen} options={{ headerShown: false }} />
       <Tab.Screen name="Budgets" component={BudgetsScreen} options={{ headerShown: false }} />
+      <Tab.Screen name="Transactions" component={TransactionsScreen} options={{ headerShown: false }} />
       <Tab.Screen
         name="Notifications"
         component={NotificationsScreen}
@@ -89,12 +90,17 @@ function RootNavigator() {
       <Stack.Screen name="Tabs" component={TabNavigator} />
       <Stack.Screen name="AddTransaction" component={AddTransactionScreen} options={sheetOptions} />
       <Stack.Screen name="PersonDetail" component={PersonDetailScreen} />
+      <Stack.Screen name="CategoryBreakdown" component={CategoryBreakdownScreen} />
       <Stack.Screen name="AddLedgerEntry" component={AddLedgerEntryScreen} options={sheetOptions} />
       <Stack.Screen name="ManageCategories" component={ManageCategoriesScreen} />
       <Stack.Screen name="FilterTransactions" component={FilterTransactionsScreen} options={sheetOptions} />
       <Stack.Screen name="AddPerson" component={AddPersonScreen} options={sheetOptions} />
       <Stack.Screen name="SetBudget" component={SetBudgetScreen} options={sheetOptions} />
-      <Stack.Screen name="CategoryForm" component={CategoryFormScreen} options={sheetOptions} />
+      <Stack.Screen
+        name="CategoryForm"
+        component={CategoryFormScreen}
+        options={{ ...sheetOptions, sheetAllowedDetents: [1], sheetInitialDetentIndex: 0 }}
+      />
       <Stack.Screen name="CurrencyPicker" component={CurrencyPickerScreen} options={sheetOptions} />
       <Stack.Screen name="ConfirmBankTransaction" component={ConfirmBankTransactionScreen} options={sheetOptions} />
     </Stack.Navigator>
@@ -105,6 +111,7 @@ function AppNavigator() {
   const { colorScheme } = useTheme();
 
   useBankTransactionListener(navigationRef);
+  useBankSmsDeepLink(navigationRef);
 
   return (
     <NavigationContainer ref={navigationRef} theme={getNavigationTheme(colorScheme)}>
@@ -119,9 +126,11 @@ export default function App() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <TransactionFilterProvider>
-            <AppNavigator />
-          </TransactionFilterProvider>
+          <SettingsProvider>
+            <TransactionFilterProvider>
+              <AppNavigator />
+            </TransactionFilterProvider>
+          </SettingsProvider>
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

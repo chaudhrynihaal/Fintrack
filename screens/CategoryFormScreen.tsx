@@ -111,16 +111,20 @@ export default function CategoryFormScreen({ navigation, route }: Props) {
         </View>
 
         <Text style={[styles.label, { color: theme.text.secondary, marginTop: spacing.lg }]}>Icon</Text>
-        <View style={styles.swatchRow}>
-          {CATEGORY_ICON_OPTIONS.map((option) => (
-            <Pressable
-              key={option}
-              onPress={() => setIcon(option)}
-              style={[styles.iconSwatch, { backgroundColor: icon === option ? color : theme.background.secondary }]}
-            >
-              <Ionicons name={option} size={20} color={icon === option ? theme.text.inverse : theme.text.secondary} />
-            </Pressable>
-          ))}
+        <View style={[styles.iconGrid, { borderColor: theme.border }]}>
+          <ScrollView nestedScrollEnabled showsVerticalScrollIndicator contentContainerStyle={styles.iconGridContent}>
+            <View style={styles.swatchRow}>
+              {CATEGORY_ICON_OPTIONS.map((option) => (
+                <Pressable
+                  key={option}
+                  onPress={() => setIcon(option)}
+                  style={[styles.iconSwatch, { backgroundColor: icon === option ? color : theme.background.secondary }]}
+                >
+                  <Ionicons name={option} size={20} color={icon === option ? theme.text.inverse : theme.text.secondary} />
+                </Pressable>
+              ))}
+            </View>
+          </ScrollView>
         </View>
       </ScrollView>
 
@@ -179,6 +183,15 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: radius.full,
+  },
+  iconGrid: {
+    maxHeight: 260,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    padding: spacing.sm,
+  },
+  iconGridContent: {
+    paddingBottom: spacing.xs,
   },
   iconSwatch: {
     width: 40,

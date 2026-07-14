@@ -14,7 +14,7 @@ export function formatSignedAmount(
   type: 'income' | 'expense' | 'saving',
   currencyCode: string
 ): string {
-  const sign = type === 'income' ? '+' : '-';
+  const sign = type === 'expense' ? '-' : '+';
   return `${sign}${formatCurrency(amount, currencyCode)}`;
 }
 

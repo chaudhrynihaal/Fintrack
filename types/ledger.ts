@@ -1,8 +1,16 @@
 export interface Person {
   id: string;
   name: string;
+  phone?: string;
+  photoUri?: string;
   createdAt: string;
 }
+
+export type PersonInput = {
+  name: string;
+  phone?: string;
+  photoUri?: string;
+};
 
 export type LedgerDirection = 'i_owe' | 'they_owe';
 

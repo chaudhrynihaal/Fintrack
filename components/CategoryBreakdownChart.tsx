@@ -1,17 +1,11 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { formatCurrency } from '../services';
-import { Category } from '../types';
+import { CategoryBreakdownRow } from '../types';
 import { useTheme } from '../theme';
 import { fontSize, fontWeight, radius, spacing } from '../theme';
 
 import CategoryIcon from './CategoryIcon';
-
-export interface CategoryBreakdownRow {
-  category: Category;
-  amount: number;
-  percentage: number;
-}
 
 interface CategoryBreakdownChartProps {
   rows: CategoryBreakdownRow[];

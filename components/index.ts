@@ -14,7 +14,6 @@ export { default as LedgerEntryListItem } from './LedgerEntryListItem';
 export { default as BudgetProgressBar } from './BudgetProgressBar';
 export { default as BudgetCard } from './BudgetCard';
 export { default as CategoryBreakdownChart } from './CategoryBreakdownChart';
-export * from './CategoryBreakdownChart';
 export { default as FloatingActionButton } from './FloatingActionButton';
 export { default as SettingsRow } from './SettingsRow';
 export { default as PushTokenCard } from './PushTokenCard';
