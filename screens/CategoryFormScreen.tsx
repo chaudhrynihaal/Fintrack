@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PrimaryButton, SegmentedControl } from '../components';
 import { CATEGORY_COLOR_OPTIONS, CATEGORY_ICON_OPTIONS, CATEGORY_KIND_OPTIONS } from '../constants';
-import { useCategories } from '../services';
+import { useAnimatedKeyboardHeight, useCategories } from '../services';
 import { Category, CategoryKind, StackScreenProps } from '../types';
 import { useTheme } from '../theme';
 import { fontSize, fontWeight, radius, spacing } from '../theme';
@@ -17,6 +17,7 @@ export default function CategoryFormScreen({ navigation, route }: Props) {
   const initialKind = route.params?.initialKind;
   const { theme, colorScheme } = useTheme();
   const { categories, addCategory, updateCategory, removeCategory } = useCategories();
+  const keyboardHeightAnim = useAnimatedKeyboardHeight();
 
   const category = useMemo(() => categories.find((c) => c.id === categoryId) ?? null, [categories, categoryId]);
   const isEditing = Boolean(categoryId);
@@ -78,68 +79,73 @@ export default function CategoryFormScreen({ navigation, route }: Props) {
         </Pressable>
       </View>
 
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-        <Text style={[styles.label, { color: theme.text.secondary }]}>Name</Text>
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          placeholder="e.g. Groceries"
-          placeholderTextColor={theme.text.muted}
-          keyboardAppearance={colorScheme}
-          style={[
-            styles.input,
-            { color: theme.text.primary, backgroundColor: theme.background.secondary, borderColor: theme.border },
-          ]}
-        />
+      <Animated.View style={[styles.flex, { paddingBottom: keyboardHeightAnim }]}>
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <Text style={[styles.label, { color: theme.text.secondary }]}>Name</Text>
+          <TextInput
+            value={name}
+            onChangeText={setName}
+            placeholder="e.g. Groceries"
+            placeholderTextColor={theme.text.muted}
+            keyboardAppearance={colorScheme}
+            style={[
+              styles.input,
+              { color: theme.text.primary, backgroundColor: theme.background.secondary, borderColor: theme.border },
+            ]}
+          />
 
-        <Text style={[styles.label, { color: theme.text.secondary, marginTop: spacing.lg }]}>Applies To</Text>
-        <SegmentedControl segments={CATEGORY_KIND_OPTIONS} value={kind} onChange={setKind} />
+          <Text style={[styles.label, { color: theme.text.secondary, marginTop: spacing.lg }]}>Applies To</Text>
+          <SegmentedControl segments={CATEGORY_KIND_OPTIONS} value={kind} onChange={setKind} />
 
-        <Text style={[styles.label, { color: theme.text.secondary, marginTop: spacing.lg }]}>Color</Text>
-        <View style={styles.swatchRow}>
-          {CATEGORY_COLOR_OPTIONS.map((option) => (
-            <Pressable
-              key={option}
-              onPress={() => setColor(option)}
-              style={[
-                styles.colorSwatch,
-                { backgroundColor: option },
-                color === option && { borderColor: theme.text.primary, borderWidth: 3 },
-              ]}
-            />
-          ))}
+          <Text style={[styles.label, { color: theme.text.secondary, marginTop: spacing.lg }]}>Color</Text>
+          <View style={styles.swatchRow}>
+            {CATEGORY_COLOR_OPTIONS.map((option) => (
+              <Pressable
+                key={option}
+                onPress={() => setColor(option)}
+                style={[
+                  styles.colorSwatch,
+                  { backgroundColor: option },
+                  color === option && { borderColor: theme.text.primary, borderWidth: 3 },
+                ]}
+              />
+            ))}
+          </View>
+
+          <Text style={[styles.label, { color: theme.text.secondary, marginTop: spacing.lg }]}>Icon</Text>
+          <View style={[styles.iconGrid, { borderColor: theme.border }]}>
+            <ScrollView nestedScrollEnabled showsVerticalScrollIndicator contentContainerStyle={styles.iconGridContent}>
+              <View style={styles.swatchRow}>
+                {CATEGORY_ICON_OPTIONS.map((option) => (
+                  <Pressable
+                    key={option}
+                    onPress={() => setIcon(option)}
+                    style={[styles.iconSwatch, { backgroundColor: icon === option ? color : theme.background.secondary }]}
+                  >
+                    <Ionicons name={option} size={20} color={icon === option ? theme.text.inverse : theme.text.secondary} />
+                  </Pressable>
+                ))}
+              </View>
+            </ScrollView>
+          </View>
+        </ScrollView>
+
+        <View style={styles.footer}>
+          {isEditing && !category?.isDefault && (
+            <PrimaryButton label="Delete" variant="danger" onPress={handleDelete} style={styles.footerButton} />
+          )}
+          <PrimaryButton label="Save" onPress={handleSubmit} disabled={!isValid} loading={saving} style={styles.footerButton} />
         </View>
-
-        <Text style={[styles.label, { color: theme.text.secondary, marginTop: spacing.lg }]}>Icon</Text>
-        <View style={[styles.iconGrid, { borderColor: theme.border }]}>
-          <ScrollView nestedScrollEnabled showsVerticalScrollIndicator contentContainerStyle={styles.iconGridContent}>
-            <View style={styles.swatchRow}>
-              {CATEGORY_ICON_OPTIONS.map((option) => (
-                <Pressable
-                  key={option}
-                  onPress={() => setIcon(option)}
-                  style={[styles.iconSwatch, { backgroundColor: icon === option ? color : theme.background.secondary }]}
-                >
-                  <Ionicons name={option} size={20} color={icon === option ? theme.text.inverse : theme.text.secondary} />
-                </Pressable>
-              ))}
-            </View>
-          </ScrollView>
-        </View>
-      </ScrollView>
-
-      <View style={styles.footer}>
-        {isEditing && !category?.isDefault && (
-          <PrimaryButton label="Delete" variant="danger" onPress={handleDelete} style={styles.footerButton} />
-        )}
-        <PrimaryButton label="Save" onPress={handleSubmit} disabled={!isValid} loading={saving} style={styles.footerButton} />
-      </View>
+      </Animated.View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
+    flex: 1,
+  },
+  flex: {
     flex: 1,
   },
   header: {

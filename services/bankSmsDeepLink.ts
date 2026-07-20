@@ -125,7 +125,7 @@ export function useBankSmsDeepLink(navigationRef: NavigationContainerRefWithCurr
 
       await bankNotificationsService.add(payload);
       if (navigationRef.isReady()) {
-        navigationRef.navigate('Tabs', { screen: 'Notifications' });
+        navigationRef.navigate('Notifications');
       }
     };
 

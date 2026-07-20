@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Animated, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '../components';
-import { pickContactAsync, useLedger } from '../services';
+import { pickContactAsync, useAnimatedKeyboardHeight, useLedger } from '../services';
 import { useTheme } from '../theme';
 import { fontSize, fontWeight, radius, spacing } from '../theme';
 import { StackScreenProps } from '../types';
@@ -14,6 +14,7 @@ type Props = StackScreenProps<'AddPerson'>;
 export default function AddPersonScreen({ navigation }: Props) {
   const { theme, colorScheme } = useTheme();
   const { addPerson } = useLedger();
+  const keyboardHeightAnim = useAnimatedKeyboardHeight();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [photoUri, setPhotoUri] = useState<string | undefined>();
@@ -56,65 +57,70 @@ export default function AddPersonScreen({ navigation }: Props) {
         </Pressable>
       </View>
 
-      <View style={styles.content}>
-        <Pressable
-          onPress={handlePickContact}
-          style={[styles.contactButton, { backgroundColor: theme.background.secondary, borderColor: theme.border }]}
-        >
-          {photoUri ? (
-            <Image source={{ uri: photoUri }} style={styles.avatar} />
-          ) : (
-            <View style={[styles.avatarPlaceholder, { backgroundColor: `${theme.accent}22` }]}>
-              <Ionicons name="person" size={18} color={theme.accent} />
-            </View>
-          )}
-          <Text style={[styles.contactButtonText, { color: theme.text.primary }]}>
-            {picking ? 'Opening Contacts…' : 'Choose from Contacts'}
-          </Text>
-          <Ionicons name="chevron-forward" size={18} color={theme.text.muted} />
-        </Pressable>
+      <Animated.View style={[styles.flex, { paddingBottom: keyboardHeightAnim }]}>
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <Pressable
+            onPress={handlePickContact}
+            style={[styles.contactButton, { backgroundColor: theme.background.secondary, borderColor: theme.border }]}
+          >
+            {photoUri ? (
+              <Image source={{ uri: photoUri }} style={styles.avatar} />
+            ) : (
+              <View style={[styles.avatarPlaceholder, { backgroundColor: `${theme.accent}22` }]}>
+                <Ionicons name="person" size={18} color={theme.accent} />
+              </View>
+            )}
+            <Text style={[styles.contactButtonText, { color: theme.text.primary }]}>
+              {picking ? 'Opening Contacts…' : 'Choose from Contacts'}
+            </Text>
+            <Ionicons name="chevron-forward" size={18} color={theme.text.muted} />
+          </Pressable>
 
-        <Text style={[styles.label, { color: theme.text.secondary, marginTop: spacing.lg }]}>Name</Text>
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          placeholder="e.g. Ahmed"
-          placeholderTextColor={theme.text.muted}
-          keyboardAppearance={colorScheme}
-          style={[
-            styles.input,
-            { color: theme.text.primary, backgroundColor: theme.background.secondary, borderColor: theme.border },
-          ]}
-          autoFocus
-          returnKeyType="next"
-        />
+          <Text style={[styles.label, { color: theme.text.secondary, marginTop: spacing.lg }]}>Name</Text>
+          <TextInput
+            value={name}
+            onChangeText={setName}
+            placeholder="e.g. Ahmed"
+            placeholderTextColor={theme.text.muted}
+            keyboardAppearance={colorScheme}
+            style={[
+              styles.input,
+              { color: theme.text.primary, backgroundColor: theme.background.secondary, borderColor: theme.border },
+            ]}
+            autoFocus
+            returnKeyType="next"
+          />
 
-        <Text style={[styles.label, { color: theme.text.secondary, marginTop: spacing.lg }]}>Phone (optional)</Text>
-        <TextInput
-          value={phone}
-          onChangeText={setPhone}
-          placeholder="e.g. 0300 1234567"
-          placeholderTextColor={theme.text.muted}
-          keyboardAppearance={colorScheme}
-          keyboardType="phone-pad"
-          style={[
-            styles.input,
-            { color: theme.text.primary, backgroundColor: theme.background.secondary, borderColor: theme.border },
-          ]}
-          returnKeyType="done"
-          onSubmitEditing={handleSubmit}
-        />
-      </View>
+          <Text style={[styles.label, { color: theme.text.secondary, marginTop: spacing.lg }]}>Phone (optional)</Text>
+          <TextInput
+            value={phone}
+            onChangeText={setPhone}
+            placeholder="e.g. 0300 1234567"
+            placeholderTextColor={theme.text.muted}
+            keyboardAppearance={colorScheme}
+            keyboardType="phone-pad"
+            style={[
+              styles.input,
+              { color: theme.text.primary, backgroundColor: theme.background.secondary, borderColor: theme.border },
+            ]}
+            returnKeyType="done"
+            onSubmitEditing={handleSubmit}
+          />
+        </ScrollView>
 
-      <View style={styles.footer}>
-        <PrimaryButton label="Add Person" onPress={handleSubmit} disabled={!name.trim()} loading={saving} />
-      </View>
+        <View style={styles.footer}>
+          <PrimaryButton label="Add Person" onPress={handleSubmit} disabled={!name.trim()} loading={saving} />
+        </View>
+      </Animated.View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
+    flex: 1,
+  },
+  flex: {
     flex: 1,
   },
   header: {
@@ -127,6 +133,9 @@ const styles = StyleSheet.create({
   title: {
     fontSize: fontSize.xl,
     fontWeight: fontWeight.bold,
+  },
+  scroll: {
+    flex: 1,
   },
   content: {
     paddingHorizontal: spacing.lg,
@@ -173,6 +182,5 @@ const styles = StyleSheet.create({
   },
   footer: {
     padding: spacing.lg,
-    marginTop: 'auto',
   },
 });

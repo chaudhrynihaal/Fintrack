@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AmountInput, CategoryPicker, DateField, PrimaryButton, SegmentedControl } from '../components';
-import { toDateKey, useCategories, useSettings, useTransactions } from '../services';
+import { toDateKey, useAnimatedKeyboardHeight, useCategories, useSettings, useTransactions } from '../services';
 import { useTheme } from '../theme';
 import { fontSize, fontWeight, radius, spacing } from '../theme';
 import { RootStackParamList, TransactionType } from '../types';
@@ -18,6 +18,8 @@ export default function AddTransactionScreen({ navigation, route }: Props) {
   const { transactions, addTransaction, updateTransaction, removeTransaction } = useTransactions();
   const { categories, refresh: refreshCategories } = useCategories();
   const { settings } = useSettings();
+  const scrollRef = useRef<ScrollView>(null);
+  const keyboardHeightAnim = useAnimatedKeyboardHeight();
 
   useFocusEffect(
     useCallback(() => {
@@ -101,7 +103,7 @@ export default function AddTransactionScreen({ navigation, route }: Props) {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background.primary }]} edges={['top']}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+      <Animated.View style={[styles.flex, { paddingBottom: keyboardHeightAnim }]}>
         <View style={styles.header}>
           <Pressable onPress={() => navigation.goBack()} hitSlop={12}>
             <Ionicons name="close" size={24} color={theme.text.secondary} />
@@ -118,7 +120,12 @@ export default function AddTransactionScreen({ navigation, route }: Props) {
           )}
         </View>
 
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          ref={scrollRef}
+          style={styles.scroll}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
           <SegmentedControl
             segments={[
               { value: 'expense', label: 'Expense', activeColor: theme.status.expense },
@@ -169,6 +176,7 @@ export default function AddTransactionScreen({ navigation, route }: Props) {
           <TextInput
             value={note}
             onChangeText={setNote}
+            onFocus={() => scrollRef.current?.scrollToEnd({ animated: true })}
             placeholder="Add a note"
             placeholderTextColor={theme.text.muted}
             keyboardAppearance={colorScheme}
@@ -188,7 +196,7 @@ export default function AddTransactionScreen({ navigation, route }: Props) {
             loading={saving}
           />
         </View>
-      </KeyboardAvoidingView>
+      </Animated.View>
     </SafeAreaView>
   );
 }

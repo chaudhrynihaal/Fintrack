@@ -38,9 +38,10 @@ export default function PersonDetailScreen({ navigation, route }: Props) {
   const handleRemind = () => {
     if (!person?.phone) return;
     const amountText = formatCurrency(Math.abs(balance.net), settings.currencyCode);
+    const firstName = person.name.trim().split(/\s+/)[0];
     const message = isOwedToMe
-      ? `📋 *Payment Reminder*\n\nHi ${person.name}, this is an automated reminder that you have an outstanding balance of ${amountText}.\n\n_Sent automatically via FinTrack_`
-      : `📋 *Payment Reminder*\n\nHi ${person.name}, this is an automated reminder that I owe you an outstanding balance of ${amountText}.\n\nThis will be settled shortly.\n\n_Sent automatically via FinTrack_`;
+      ? `📋 *Payment Reminder*\n\nHi ${firstName}, this is an automated reminder that you have an outstanding balance of ${amountText}.\n\n_Sent automatically via FinTrack_`
+      : `📋 *Payment Reminder*\n\nHi ${firstName}, this is an automated reminder that I owe you an outstanding balance of ${amountText}.\n\nThis will be settled shortly.\n\n_Sent automatically via FinTrack_`;
     sendWhatsAppReminder(person.phone, message).catch(() => {
       Alert.alert('Couldn’t Open WhatsApp', 'Make sure WhatsApp is installed and try again.');
     });

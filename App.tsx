@@ -17,6 +17,7 @@ import {
   CurrencyPickerScreen,
   FilterTransactionsScreen,
   HomeScreen,
+  InsightsScreen,
   LedgerScreen,
   ManageCategoriesScreen,
   NotificationsScreen,
@@ -26,7 +27,7 @@ import {
   TransactionFilterProvider,
   TransactionsScreen,
 } from './screens';
-import { SettingsProvider, useBankNotifications, useBankSmsDeepLink, useBankTransactionListener } from './services';
+import { SettingsProvider, useBankSmsDeepLink, useBankTransactionListener } from './services';
 import { RootStackParamList, RootTabParamList } from './types';
 import { getNavigationTheme, ThemeProvider, useTheme } from './theme';
 
@@ -39,7 +40,7 @@ const TAB_ICONS: Record<keyof RootTabParamList, keyof typeof Ionicons.glyphMap> 
   Transactions: 'swap-vertical',
   Ledger: 'people',
   Budgets: 'pie-chart',
-  Notifications: 'notifications',
+  Insights: 'bulb',
   Settings: 'settings',
 };
 
@@ -52,9 +53,17 @@ const sheetOptions: NativeStackNavigationOptions = {
   sheetExpandsWhenScrolledToEdge: true,
 };
 
+// Locking to a single full-height detent avoids a formSheet layout quirk where allowing a
+// smaller detent alongside the full one makes RN misjudge available height for scrolling and
+// keyboard-avoidance, cutting off content (e.g. the footer button hiding behind the keyboard).
+const fixedSheetOptions: NativeStackNavigationOptions = {
+  ...sheetOptions,
+  sheetAllowedDetents: [1],
+  sheetInitialDetentIndex: 0,
+};
+
 function TabNavigator() {
   const { theme } = useTheme();
-  const { pendingCount } = useBankNotifications();
 
   return (
     <Tab.Navigator
@@ -73,12 +82,8 @@ function TabNavigator() {
       <Tab.Screen name="Home" component={HomeScreen} options={{ headerShown: false }} />
       <Tab.Screen name="Ledger" component={LedgerScreen} options={{ headerShown: false }} />
       <Tab.Screen name="Budgets" component={BudgetsScreen} options={{ headerShown: false }} />
+      <Tab.Screen name="Insights" component={InsightsScreen} options={{ headerShown: false }} />
       <Tab.Screen name="Transactions" component={TransactionsScreen} options={{ headerShown: false }} />
-      <Tab.Screen
-        name="Notifications"
-        component={NotificationsScreen}
-        options={{ headerShown: false, tabBarBadge: pendingCount > 0 ? pendingCount : undefined }}
-      />
       <Tab.Screen name="Settings" component={SettingsScreen} options={{ headerShown: false }} />
     </Tab.Navigator>
   );
@@ -88,21 +93,18 @@ function RootNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="Tabs" component={TabNavigator} />
-      <Stack.Screen name="AddTransaction" component={AddTransactionScreen} options={sheetOptions} />
+      <Stack.Screen name="AddTransaction" component={AddTransactionScreen} options={fixedSheetOptions} />
       <Stack.Screen name="PersonDetail" component={PersonDetailScreen} />
       <Stack.Screen name="CategoryBreakdown" component={CategoryBreakdownScreen} />
-      <Stack.Screen name="AddLedgerEntry" component={AddLedgerEntryScreen} options={sheetOptions} />
+      <Stack.Screen name="AddLedgerEntry" component={AddLedgerEntryScreen} options={fixedSheetOptions} />
       <Stack.Screen name="ManageCategories" component={ManageCategoriesScreen} />
       <Stack.Screen name="FilterTransactions" component={FilterTransactionsScreen} options={sheetOptions} />
-      <Stack.Screen name="AddPerson" component={AddPersonScreen} options={sheetOptions} />
-      <Stack.Screen name="SetBudget" component={SetBudgetScreen} options={sheetOptions} />
-      <Stack.Screen
-        name="CategoryForm"
-        component={CategoryFormScreen}
-        options={{ ...sheetOptions, sheetAllowedDetents: [1], sheetInitialDetentIndex: 0 }}
-      />
+      <Stack.Screen name="AddPerson" component={AddPersonScreen} options={fixedSheetOptions} />
+      <Stack.Screen name="SetBudget" component={SetBudgetScreen} options={fixedSheetOptions} />
+      <Stack.Screen name="CategoryForm" component={CategoryFormScreen} options={fixedSheetOptions} />
       <Stack.Screen name="CurrencyPicker" component={CurrencyPickerScreen} options={sheetOptions} />
       <Stack.Screen name="ConfirmBankTransaction" component={ConfirmBankTransactionScreen} options={sheetOptions} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} />
     </Stack.Navigator>
   );
 }

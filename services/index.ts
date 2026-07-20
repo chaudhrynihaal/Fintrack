@@ -9,6 +9,8 @@ export * from './settings';
 export * from './dataManagement';
 export * from './backup';
 export * from './breakdown';
+export * from './insights';
+export * from './keyboard';
 export * from './csvExport';
 export * from './pushNotifications';
 export * from './bankNotifications';

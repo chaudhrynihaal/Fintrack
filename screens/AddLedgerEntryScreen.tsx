@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useMemo, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AmountInput, DateField, PrimaryButton, SegmentedControl } from '../components';
-import { toDateKey, useLedger, useSettings } from '../services';
+import { toDateKey, useAnimatedKeyboardHeight, useLedger, useSettings } from '../services';
 import { useTheme } from '../theme';
 import { fontSize, fontWeight, radius, spacing } from '../theme';
 import { LedgerDirection, StackScreenProps } from '../types';
@@ -16,6 +16,8 @@ export default function AddLedgerEntryScreen({ navigation, route }: Props) {
   const { personId, entryId } = route.params;
   const { entries, addEntry, updateEntry, removeEntry } = useLedger();
   const { settings } = useSettings();
+  const scrollRef = useRef<ScrollView>(null);
+  const keyboardHeightAnim = useAnimatedKeyboardHeight();
 
   const existing = useMemo(() => entries.find((e) => e.id === entryId), [entries, entryId]);
   const isEditing = Boolean(existing);
@@ -77,7 +79,7 @@ export default function AddLedgerEntryScreen({ navigation, route }: Props) {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background.primary }]} edges={['top']}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+      <Animated.View style={[styles.flex, { paddingBottom: keyboardHeightAnim }]}>
         <View style={styles.header}>
           <Pressable onPress={() => navigation.goBack()} hitSlop={12}>
             <Ionicons name="close" size={24} color={theme.text.secondary} />
@@ -92,7 +94,12 @@ export default function AddLedgerEntryScreen({ navigation, route }: Props) {
           )}
         </View>
 
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          ref={scrollRef}
+          style={styles.scroll}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
           <SegmentedControl
             segments={[
               { value: 'they_owe', label: 'Receivable', activeColor: theme.status.income },
@@ -112,6 +119,7 @@ export default function AddLedgerEntryScreen({ navigation, route }: Props) {
           <TextInput
             value={note}
             onChangeText={setNote}
+            onFocus={() => scrollRef.current?.scrollToEnd({ animated: true })}
             placeholder="Add a note"
             placeholderTextColor={theme.text.muted}
             keyboardAppearance={colorScheme}
@@ -131,7 +139,7 @@ export default function AddLedgerEntryScreen({ navigation, route }: Props) {
             loading={saving}
           />
         </View>
-      </KeyboardAvoidingView>
+      </Animated.View>
     </SafeAreaView>
   );
 }

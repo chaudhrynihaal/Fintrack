@@ -11,7 +11,7 @@ export type RootTabParamList = {
   Transactions: undefined;
   Ledger: undefined;
   Budgets: undefined;
-  Notifications: undefined;
+  Insights: undefined;
   Settings: undefined;
 };
 
@@ -28,6 +28,7 @@ export type RootStackParamList = {
   CurrencyPicker: undefined;
   ConfirmBankTransaction: { notificationId: string; payload: BankNotificationPayload };
   CategoryBreakdown: { type: TransactionType };
+  Notifications: undefined;
 };
 
 export type TabScreenProps<T extends keyof RootTabParamList> = CompositeScreenProps<

@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CategoryIcon, PrimaryButton } from '../components';
 import { getCurrencySymbol } from '../constants';
-import { useBudgets, useCategories, useSettings } from '../services';
+import { useAnimatedKeyboardHeight, useBudgets, useCategories, useSettings } from '../services';
 import { useTheme } from '../theme';
 import { fontSize, fontWeight, radius, spacing } from '../theme';
 import { StackScreenProps } from '../types';
@@ -18,6 +18,7 @@ export default function SetBudgetScreen({ navigation, route }: Props) {
   const { categories } = useCategories();
   const { settings } = useSettings();
   const { getBudgetForCategory, setBudgetForCategory, removeBudget } = useBudgets();
+  const keyboardHeightAnim = useAnimatedKeyboardHeight();
 
   const category = useMemo(() => categories.find((c) => c.id === categoryId), [categories, categoryId]);
   const existingBudget = getBudgetForCategory(categoryId);
@@ -61,37 +62,42 @@ export default function SetBudgetScreen({ navigation, route }: Props) {
         </Pressable>
       </View>
 
-      <View style={styles.content}>
-        <Text style={[styles.label, { color: theme.text.secondary }]}>Monthly Limit</Text>
-        <View style={[styles.inputRow, { backgroundColor: theme.background.secondary, borderColor: theme.border }]}>
-          <Text style={[styles.currencySymbol, { color: theme.text.primary }]}>
-            {getCurrencySymbol(settings.currencyCode)}
-          </Text>
-          <TextInput
-            value={limit}
-            onChangeText={setLimit}
-            placeholder="0"
-            placeholderTextColor={theme.text.muted}
-            keyboardType="decimal-pad"
-            keyboardAppearance={colorScheme}
-            style={[styles.input, { color: theme.text.primary }]}
-            autoFocus
-          />
-        </View>
-      </View>
+      <Animated.View style={[styles.flex, { paddingBottom: keyboardHeightAnim }]}>
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <Text style={[styles.label, { color: theme.text.secondary }]}>Monthly Limit</Text>
+          <View style={[styles.inputRow, { backgroundColor: theme.background.secondary, borderColor: theme.border }]}>
+            <Text style={[styles.currencySymbol, { color: theme.text.primary }]}>
+              {getCurrencySymbol(settings.currencyCode)}
+            </Text>
+            <TextInput
+              value={limit}
+              onChangeText={setLimit}
+              placeholder="0"
+              placeholderTextColor={theme.text.muted}
+              keyboardType="decimal-pad"
+              keyboardAppearance={colorScheme}
+              style={[styles.input, { color: theme.text.primary }]}
+              autoFocus
+            />
+          </View>
+        </ScrollView>
 
-      <View style={styles.footer}>
-        {existingBudget && (
-          <PrimaryButton label="Remove Budget" variant="secondary" onPress={handleRemove} style={styles.footerButton} />
-        )}
-        <PrimaryButton label="Save" onPress={handleSubmit} disabled={!isValid} loading={saving} style={styles.footerButton} />
-      </View>
+        <View style={styles.footer}>
+          {existingBudget && (
+            <PrimaryButton label="Remove Budget" variant="secondary" onPress={handleRemove} style={styles.footerButton} />
+          )}
+          <PrimaryButton label="Save" onPress={handleSubmit} disabled={!isValid} loading={saving} style={styles.footerButton} />
+        </View>
+      </Animated.View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
+    flex: 1,
+  },
+  flex: {
     flex: 1,
   },
   header: {
@@ -109,6 +115,9 @@ const styles = StyleSheet.create({
   title: {
     fontSize: fontSize.xl,
     fontWeight: fontWeight.bold,
+  },
+  scroll: {
+    flex: 1,
   },
   content: {
     paddingHorizontal: spacing.lg,
@@ -142,7 +151,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.md,
     padding: spacing.lg,
-    marginTop: 'auto',
   },
   footerButton: {
     flex: 1,

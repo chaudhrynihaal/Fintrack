@@ -11,7 +11,15 @@ import {
   FloatingActionButton,
   TransactionListItem,
 } from '../components';
-import { computeBreakdown, formatCurrency, isSameMonth, useCategories, useSettings, useTransactions } from '../services';
+import {
+  computeBreakdown,
+  formatCurrency,
+  isSameMonth,
+  useBankNotifications,
+  useCategories,
+  useSettings,
+  useTransactions,
+} from '../services';
 import { CategoryBreakdownRow, TabScreenProps } from '../types';
 import { useTheme } from '../theme';
 import { fontSize, fontWeight, spacing } from '../theme';
@@ -25,6 +33,7 @@ export default function HomeScreen({ navigation }: Props) {
   const { transactions, removeTransaction, refresh: refreshTransactions } = useTransactions();
   const { categories, refresh: refreshCategories } = useCategories();
   const { settings } = useSettings();
+  const { pendingCount } = useBankNotifications();
   const [revealedAmounts, setRevealedAmounts] = useState<Record<string, boolean>>({});
   const toggleAmountRevealed = useCallback((key: string) => {
     setRevealedAmounts((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -94,8 +103,19 @@ export default function HomeScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background.primary }]} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <View style={styles.topBar}>
         <Text style={[styles.month, { color: theme.text.secondary }]}>{monthLabel}</Text>
+        <Pressable onPress={() => navigation.navigate('Notifications')} hitSlop={12} style={styles.bellButton}>
+          <Ionicons name="notifications-outline" size={24} color={theme.text.primary} />
+          {pendingCount > 0 && (
+            <View style={[styles.bellBadge, { backgroundColor: theme.status.expense, borderColor: theme.background.primary }]}>
+              <Text style={styles.bellBadgeText}>{pendingCount > 9 ? '9+' : pendingCount}</Text>
+            </View>
+          )}
+        </Pressable>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Pressable onPress={() => toggleAmountRevealed('balance')} disabled={!settings.hideAmounts}>
           <Text style={[styles.balance, { color: balance >= 0 ? theme.status.income : theme.status.expense }]}>
             {isMasked('balance') ? '••••••' : formatCurrency(balance, settings.currencyCode)}
@@ -276,8 +296,35 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
     paddingBottom: spacing.xxxl + 80,
+  },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xs,
+  },
+  bellButton: {
+    padding: spacing.xs,
+  },
+  bellBadge: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+  },
+  bellBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: fontWeight.bold,
   },
   month: {
     fontSize: fontSize.md,

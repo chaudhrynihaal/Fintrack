@@ -15,4 +15,5 @@ export { default as CurrencyPickerScreen } from './CurrencyPickerScreen';
 export { default as ConfirmBankTransactionScreen } from './ConfirmBankTransactionScreen';
 export { default as NotificationsScreen } from './NotificationsScreen';
 export { default as CategoryBreakdownScreen } from './CategoryBreakdownScreen';
+export { default as InsightsScreen } from './InsightsScreen';
 export * from './TransactionFilterContext';

@@ -35,7 +35,7 @@ export function useBankTransactionListener(
 
     const openInbox = () => {
       if (navigationRef.isReady()) {
-        navigationRef.navigate('Tabs', { screen: 'Notifications' });
+        navigationRef.navigate('Notifications');
       }
     };
 
