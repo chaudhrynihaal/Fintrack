@@ -6,6 +6,7 @@ export * from './transactions';
 export * from './ledger';
 export * from './budgets';
 export * from './settings';
+export * from './subscription';
 export * from './dataManagement';
 export * from './backup';
 export * from './breakdown';

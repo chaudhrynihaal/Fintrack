@@ -102,7 +102,7 @@ export default function AddTransactionScreen({ navigation, route }: Props) {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background.primary }]} edges={['top']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background.primary }]} edges={['top', 'bottom']}>
       <Animated.View style={[styles.flex, { paddingBottom: keyboardHeightAnim }]}>
         <View style={styles.header}>
           <Pressable onPress={() => navigation.goBack()} hitSlop={12}>

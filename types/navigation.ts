@@ -29,6 +29,7 @@ export type RootStackParamList = {
   ConfirmBankTransaction: { notificationId: string; payload: BankNotificationPayload };
   CategoryBreakdown: { type: TransactionType };
   Notifications: undefined;
+  Paywall: undefined;
 };
 
 export type TabScreenProps<T extends keyof RootTabParamList> = CompositeScreenProps<

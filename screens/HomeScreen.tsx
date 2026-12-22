@@ -9,6 +9,7 @@ import {
   CategoryBreakdownChart,
   EmptyState,
   FloatingActionButton,
+  GettingStartedCard,
   TransactionListItem,
 } from '../components';
 import {
@@ -16,8 +17,11 @@ import {
   formatCurrency,
   isSameMonth,
   useBankNotifications,
+  useBudgets,
   useCategories,
+  useLedger,
   useSettings,
+  useSubscription,
   useTransactions,
 } from '../services';
 import { CategoryBreakdownRow, TabScreenProps } from '../types';
@@ -32,8 +36,11 @@ export default function HomeScreen({ navigation }: Props) {
   const { theme } = useTheme();
   const { transactions, removeTransaction, refresh: refreshTransactions } = useTransactions();
   const { categories, refresh: refreshCategories } = useCategories();
-  const { settings } = useSettings();
+  const { settings, setOnboardingDismissed } = useSettings();
   const { pendingCount } = useBankNotifications();
+  const { budgets } = useBudgets();
+  const { people } = useLedger();
+  const { isSubscribed } = useSubscription();
   const [revealedAmounts, setRevealedAmounts] = useState<Record<string, boolean>>({});
   const toggleAmountRevealed = useCallback((key: string) => {
     setRevealedAmounts((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -101,6 +108,30 @@ export default function HomeScreen({ navigation }: Props) {
     [transactions]
   );
 
+  const onboardingTasks = useMemo(
+    () => [
+      {
+        key: 'transaction',
+        label: 'Add your first transaction',
+        done: transactions.length > 0,
+        onPress: () => navigation.navigate('AddTransaction'),
+      },
+      {
+        key: 'budget',
+        label: 'Set a budget for a category',
+        done: budgets.length > 0,
+        onPress: () => navigation.navigate('Budgets'),
+      },
+      {
+        key: 'ledger',
+        label: 'Add someone to your Ledger',
+        done: people.length > 0,
+        onPress: () => navigation.navigate(isSubscribed ? 'AddPerson' : 'Paywall'),
+      },
+    ],
+    [transactions.length, budgets.length, people.length, isSubscribed, navigation]
+  );
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background.primary }]} edges={['top']}>
       <View style={styles.topBar}>
@@ -116,6 +147,10 @@ export default function HomeScreen({ navigation }: Props) {
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {!settings.onboardingDismissed && (
+          <GettingStartedCard tasks={onboardingTasks} onDismiss={() => setOnboardingDismissed(true)} />
+        )}
+
         <Pressable onPress={() => toggleAmountRevealed('balance')} disabled={!settings.hideAmounts}>
           <Text style={[styles.balance, { color: balance >= 0 ? theme.status.income : theme.status.expense }]}>
             {isMasked('balance') ? '••••••' : formatCurrency(balance, settings.currencyCode)}

@@ -16,4 +16,5 @@ export { default as ConfirmBankTransactionScreen } from './ConfirmBankTransactio
 export { default as NotificationsScreen } from './NotificationsScreen';
 export { default as CategoryBreakdownScreen } from './CategoryBreakdownScreen';
 export { default as InsightsScreen } from './InsightsScreen';
+export { default as PaywallScreen } from './PaywallScreen';
 export * from './TransactionFilterContext';

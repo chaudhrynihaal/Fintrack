@@ -49,7 +49,7 @@ export default function AddPersonScreen({ navigation }: Props) {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background.primary }]} edges={['top']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background.primary }]} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <Text style={[styles.title, { color: theme.text.primary }]}>Add Person</Text>
         <Pressable onPress={() => navigation.goBack()} hitSlop={12}>

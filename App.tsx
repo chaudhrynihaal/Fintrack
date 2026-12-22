@@ -21,13 +21,14 @@ import {
   LedgerScreen,
   ManageCategoriesScreen,
   NotificationsScreen,
+  PaywallScreen,
   PersonDetailScreen,
   SetBudgetScreen,
   SettingsScreen,
   TransactionFilterProvider,
   TransactionsScreen,
 } from './screens';
-import { SettingsProvider, useBankSmsDeepLink, useBankTransactionListener } from './services';
+import { SettingsProvider, SubscriptionProvider, useBankSmsDeepLink, useBankTransactionListener } from './services';
 import { RootStackParamList, RootTabParamList } from './types';
 import { getNavigationTheme, ThemeProvider, useTheme } from './theme';
 
@@ -105,6 +106,7 @@ function RootNavigator() {
       <Stack.Screen name="CurrencyPicker" component={CurrencyPickerScreen} options={sheetOptions} />
       <Stack.Screen name="ConfirmBankTransaction" component={ConfirmBankTransactionScreen} options={sheetOptions} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
+      <Stack.Screen name="Paywall" component={PaywallScreen} options={fixedSheetOptions} />
     </Stack.Navigator>
   );
 }
@@ -129,9 +131,11 @@ export default function App() {
       <SafeAreaProvider>
         <ThemeProvider>
           <SettingsProvider>
-            <TransactionFilterProvider>
-              <AppNavigator />
-            </TransactionFilterProvider>
+            <SubscriptionProvider>
+              <TransactionFilterProvider>
+                <AppNavigator />
+              </TransactionFilterProvider>
+            </SubscriptionProvider>
           </SettingsProvider>
         </ThemeProvider>
       </SafeAreaProvider>

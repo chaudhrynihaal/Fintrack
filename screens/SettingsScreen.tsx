@@ -14,6 +14,7 @@ import {
   importBackup,
   useCategories,
   useSettings,
+  useSubscription,
   useTransactions,
 } from '../services';
 import { ThemeMode, useTheme } from '../theme';
@@ -24,9 +25,10 @@ type Props = TabScreenProps<'Settings'>;
 
 export default function SettingsScreen({ navigation }: Props) {
   const { theme, mode, setMode } = useTheme();
-  const { settings, refresh: refreshSettings, setHideAmounts } = useSettings();
+  const { settings, refresh: refreshSettings, setHideAmounts, setOnboardingDismissed } = useSettings();
   const { categories, refresh: refreshCategories } = useCategories();
   const { transactions, refresh: refreshTransactions } = useTransactions();
+  const { isSubscribed, setSubscribed } = useSubscription();
 
   const [exporting, setExporting] = useState(false);
   const [backingUp, setBackingUp] = useState(false);
@@ -41,6 +43,10 @@ export default function SettingsScreen({ navigation }: Props) {
   );
 
   const handleExportCsv = async () => {
+    if (!isSubscribed) {
+      navigation.navigate('Paywall');
+      return;
+    }
     if (transactions.length === 0) {
       Alert.alert('No Data', 'There are no transactions to export yet.');
       return;
@@ -75,6 +81,10 @@ export default function SettingsScreen({ navigation }: Props) {
   };
 
   const handleExportBackup = async () => {
+    if (!isSubscribed) {
+      navigation.navigate('Paywall');
+      return;
+    }
     setBackingUp(true);
     try {
       await exportBackup();
@@ -86,6 +96,10 @@ export default function SettingsScreen({ navigation }: Props) {
   };
 
   const handleImportBackup = () => {
+    if (!isSubscribed) {
+      navigation.navigate('Paywall');
+      return;
+    }
     Alert.alert(
       'Restore from Backup',
       'This will replace all current data with the contents of the backup file. This cannot be undone.',
@@ -136,6 +150,16 @@ export default function SettingsScreen({ navigation }: Props) {
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={[styles.title, { color: theme.text.primary }]}>Settings</Text>
 
+        <Text style={[styles.sectionTitle, { color: theme.text.secondary }]}>Premium</Text>
+        <View style={styles.sectionGroup}>
+          <SettingsRow
+            icon={isSubscribed ? 'sparkles' : 'sparkles-outline'}
+            label={isSubscribed ? 'FinTrack Premium' : 'Upgrade to Premium'}
+            value={isSubscribed ? 'Active' : undefined}
+            onPress={() => navigation.navigate('Paywall')}
+          />
+        </View>
+
         <Text style={[styles.sectionTitle, { color: theme.text.secondary }]}>Appearance</Text>
         <View style={[styles.themeCard, { backgroundColor: theme.background.card }]}>
           <SegmentedControl<ThemeMode>
@@ -158,6 +182,14 @@ export default function SettingsScreen({ navigation }: Props) {
             onPress={() => navigation.navigate('CurrencyPicker')}
           />
           <SettingsRow icon="pricetags-outline" label="Manage Categories" onPress={() => navigation.navigate('ManageCategories')} />
+          <SettingsRow
+            icon="rocket-outline"
+            label="Show Getting Started Checklist"
+            onPress={async () => {
+              await setOnboardingDismissed(false);
+              navigation.navigate('Home');
+            }}
+          />
         </View>
 
         <Text style={[styles.sectionTitle, { color: theme.text.secondary }]}>Privacy</Text>
@@ -188,22 +220,32 @@ export default function SettingsScreen({ navigation }: Props) {
           <SettingsRow
             icon="share-outline"
             label={exporting ? 'Exporting…' : 'Export as CSV'}
+            value={isSubscribed ? undefined : 'Premium'}
             onPress={handleExportCsv}
           />
           <SettingsRow
             icon="cloud-upload-outline"
             label={backingUp ? 'Backing Up…' : 'Backup Data'}
+            value={isSubscribed ? undefined : 'Premium'}
             onPress={handleExportBackup}
           />
           <SettingsRow
             icon="cloud-download-outline"
             label={restoring ? 'Restoring…' : 'Restore from Backup'}
+            value={isSubscribed ? undefined : 'Premium'}
             onPress={handleImportBackup}
           />
           <SettingsRow icon="trash-outline" label="Clear All Data" destructive onPress={handleClearData} />
         </View>
 
         <Text style={[styles.sectionTitle, { color: theme.text.secondary }]}>Developer</Text>
+        <View style={styles.sectionGroup}>
+          <SettingsRow
+            icon="flask-outline"
+            label="Simulate Subscription"
+            toggle={{ value: isSubscribed, onValueChange: setSubscribed }}
+          />
+        </View>
         <PushTokenCard />
 
         <Text style={[styles.footer, { color: theme.text.muted }]}>

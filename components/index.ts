@@ -18,3 +18,5 @@ export { default as FloatingActionButton } from './FloatingActionButton';
 export { default as SettingsRow } from './SettingsRow';
 export { default as PushTokenCard } from './PushTokenCard';
 export { default as BankNotificationListItem } from './BankNotificationListItem';
+export { default as GettingStartedCard } from './GettingStartedCard';
+export { default as PaywallLock } from './PaywallLock';

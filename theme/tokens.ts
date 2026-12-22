@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 export const spacing = {
   xs: 4,
   sm: 8,
@@ -50,6 +52,10 @@ export function getShadow(shadowColor: string, elevation: Elevation = 'md') {
     shadowOffset: { width: 0, height: preset.offset },
     shadowOpacity: preset.opacity,
     shadowRadius: preset.radius,
-    elevation: preset.android,
+    // Android's `elevation` renders as a hard, flat drop shadow rather than iOS's soft native
+    // shadow — on this app's dark backgrounds that shows up as a stark black line under cards
+    // instead of a subtle lift, so it's disabled on Android and cards rely on their background
+    // color contrast for depth instead.
+    elevation: Platform.OS === 'android' ? 0 : preset.android,
   };
 }

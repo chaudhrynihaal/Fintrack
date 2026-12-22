@@ -51,7 +51,7 @@ export default function SetBudgetScreen({ navigation, route }: Props) {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background.primary }]} edges={['top']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background.primary }]} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <View style={styles.titleRow}>
           {category && <CategoryIcon category={category} size={32} />}

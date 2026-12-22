@@ -71,7 +71,7 @@ export default function CategoryFormScreen({ navigation, route }: Props) {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background.primary }]} edges={['top']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background.primary }]} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <Text style={[styles.title, { color: theme.text.primary }]}>{isEditing ? 'Edit Category' : 'Add Category'}</Text>
         <Pressable onPress={() => navigation.goBack()} hitSlop={12}>

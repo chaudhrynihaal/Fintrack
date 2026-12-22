@@ -6,4 +6,5 @@ export const STORAGE_KEYS = {
   BUDGETS: '@fintrack/budgets',
   SETTINGS: '@fintrack/settings',
   BANK_NOTIFICATIONS: '@fintrack/bank_notifications',
+  SUBSCRIPTION: '@fintrack/subscription',
 } as const;

@@ -5,7 +5,11 @@ import { AppSettings } from '../types';
 
 import { readJSON, writeJSON } from './storage';
 
-const DEFAULT_SETTINGS: AppSettings = { currencyCode: DEFAULT_CURRENCY_CODE, hideAmounts: true };
+const DEFAULT_SETTINGS: AppSettings = {
+  currencyCode: DEFAULT_CURRENCY_CODE,
+  hideAmounts: true,
+  onboardingDismissed: false,
+};
 
 async function get(): Promise<AppSettings> {
   const stored = await readJSON<Partial<AppSettings>>(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS);
@@ -31,6 +35,7 @@ interface SettingsContextValue {
   refresh: () => Promise<void>;
   setCurrencyCode: (currencyCode: string) => Promise<AppSettings>;
   setHideAmounts: (hideAmounts: boolean) => Promise<AppSettings>;
+  setOnboardingDismissed: (dismissed: boolean) => Promise<AppSettings>;
 }
 
 const SettingsContext = createContext<SettingsContextValue | undefined>(undefined);
@@ -62,9 +67,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     return next;
   }, []);
 
+  const setOnboardingDismissed = useCallback(async (dismissed: boolean) => {
+    const next = await settingsService.update({ onboardingDismissed: dismissed });
+    setSettings(next);
+    return next;
+  }, []);
+
   const value = useMemo<SettingsContextValue>(
-    () => ({ settings, loading, refresh, setCurrencyCode, setHideAmounts }),
-    [settings, loading, refresh, setCurrencyCode, setHideAmounts]
+    () => ({ settings, loading, refresh, setCurrencyCode, setHideAmounts, setOnboardingDismissed }),
+    [settings, loading, refresh, setCurrencyCode, setHideAmounts, setOnboardingDismissed]
   );
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;

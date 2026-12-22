@@ -4,8 +4,8 @@ import { useCallback } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Card, EmptyState, PersonListItem } from '../components';
-import { formatCurrency, useLedger, useSettings } from '../services';
+import { Card, EmptyState, PaywallLock, PersonListItem } from '../components';
+import { formatCurrency, useLedger, useSettings, useSubscription } from '../services';
 import { useTheme } from '../theme';
 import { fontSize, fontWeight, spacing } from '../theme';
 import { TabScreenProps } from '../types';
@@ -16,12 +16,28 @@ export default function LedgerScreen({ navigation }: Props) {
   const { theme } = useTheme();
   const { people, loading, refresh, overview, getBalanceForPerson } = useLedger();
   const { settings } = useSettings();
+  const { isSubscribed } = useSubscription();
 
   useFocusEffect(
     useCallback(() => {
       refresh();
     }, [refresh])
   );
+
+  if (!isSubscribed) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background.primary }]} edges={['top']}>
+        <View style={styles.header}>
+          <Text style={[styles.title, { color: theme.text.primary }]}>Ledger</Text>
+        </View>
+        <PaywallLock
+          title="Ledger is a Premium feature"
+          message="Track money owed between you and friends or family, with contact photos and WhatsApp reminders."
+          onUnlock={() => navigation.navigate('Paywall')}
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background.primary }]} edges={['top']}>

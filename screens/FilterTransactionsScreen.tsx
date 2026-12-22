@@ -27,7 +27,7 @@ export default function FilterTransactionsScreen({ navigation }: Props) {
   const hasActiveFilters = filters.categoryIds.length > 0 || filters.startDate || filters.endDate;
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background.primary }]} edges={['top']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background.primary }]} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <Text style={[styles.title, { color: theme.text.primary }]}>Filter Transactions</Text>
         <Pressable onPress={() => navigation.goBack()} hitSlop={12}>

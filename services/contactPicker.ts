@@ -1,5 +1,6 @@
 import * as Contacts from 'expo-contacts';
 import * as FileSystem from 'expo-file-system/legacy';
+import { Platform } from 'react-native';
 
 import { generateId } from './id';
 
@@ -37,6 +38,15 @@ async function fetchContactImageUri(id?: string): Promise<string | undefined> {
 }
 
 export async function pickContactAsync(): Promise<PickedContact | null> {
+  // Unlike iOS's picker (which grants scoped access without any permission prompt), Android's
+  // presentContactPickerAsync immediately queries the full contact via ContentResolver, which
+  // requires READ_CONTACTS at runtime — without it, the native query throws and crashes the app
+  // instead of failing gracefully in JS. Request it up front on Android only.
+  if (Platform.OS === 'android') {
+    const { granted } = await Contacts.requestPermissionsAsync();
+    if (!granted) return null;
+  }
+
   const contact = await Contacts.presentContactPickerAsync();
   if (!contact) return null;
 

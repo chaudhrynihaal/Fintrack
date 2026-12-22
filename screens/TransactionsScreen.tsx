@@ -5,9 +5,17 @@ import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { EmptyState, SectionHeader, TransactionListItem } from '../components';
-import { groupTransactionsByDate, toDateKey, useCategories, useSettings, useTransactions } from '../services';
+import {
+  groupTransactionsByDate,
+  isSameMonth,
+  toDateKey,
+  useCategories,
+  useSettings,
+  useSubscription,
+  useTransactions,
+} from '../services';
 import { useTheme } from '../theme';
-import { fontSize, fontWeight, spacing } from '../theme';
+import { fontSize, fontWeight, radius, spacing } from '../theme';
 import { TabScreenProps } from '../types';
 
 import { useTransactionFilters } from './TransactionFilterContext';
@@ -20,6 +28,8 @@ export default function TransactionsScreen({ navigation }: Props) {
   const { categories, refresh: refreshCategories } = useCategories();
   const { settings } = useSettings();
   const { filters } = useTransactionFilters();
+  const { isSubscribed } = useSubscription();
+  const now = useMemo(() => new Date(), []);
 
   useFocusEffect(
     useCallback(() => {
@@ -32,16 +42,22 @@ export default function TransactionsScreen({ navigation }: Props) {
 
   const filteredTransactions = useMemo(() => {
     return transactions.filter((t) => {
+      if (!isSubscribed && !isSameMonth(t.date, now)) return false;
       if (filters.categoryIds.length > 0 && !filters.categoryIds.includes(t.categoryId)) return false;
       if (filters.startDate && t.date < toDateKey(filters.startDate)) return false;
       if (filters.endDate && t.date > toDateKey(filters.endDate)) return false;
       return true;
     });
-  }, [transactions, filters]);
+  }, [transactions, filters, isSubscribed, now]);
 
   const sections = useMemo(() => groupTransactionsByDate(filteredTransactions), [filteredTransactions]);
 
   const hasActiveFilters = filters.categoryIds.length > 0 || filters.startDate || filters.endDate;
+
+  const hasHiddenHistory = useMemo(
+    () => !isSubscribed && transactions.some((t) => !isSameMonth(t.date, now)),
+    [transactions, isSubscribed, now]
+  );
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background.primary }]} edges={['top']}>
@@ -85,6 +101,19 @@ export default function TransactionsScreen({ navigation }: Props) {
             }
           />
         }
+        ListFooterComponent={
+          hasHiddenHistory ? (
+            <Pressable
+              onPress={() => navigation.navigate('Paywall')}
+              style={[styles.historyLock, { backgroundColor: theme.background.card, borderColor: theme.border }]}
+            >
+              <Ionicons name="lock-closed-outline" size={18} color={theme.accent} />
+              <Text style={[styles.historyLockText, { color: theme.text.primary }]}>
+                Unlock Premium to see transactions from before this month
+              </Text>
+            </Pressable>
+          ) : null
+        }
         contentContainerStyle={sections.length === 0 ? styles.emptyContent : undefined}
       />
     </SafeAreaView>
@@ -124,5 +153,20 @@ const styles = StyleSheet.create({
   },
   emptyContent: {
     flexGrow: 1,
+  },
+  historyLock: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+  },
+  historyLockText: {
+    flex: 1,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.medium,
   },
 });

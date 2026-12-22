@@ -15,7 +15,7 @@ export default function CurrencyPickerScreen({ navigation }: Props) {
   const { settings, setCurrencyCode } = useSettings();
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background.primary }]} edges={['top']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background.primary }]} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <Text style={[styles.title, { color: theme.text.primary }]}>Currency</Text>
         <Pressable onPress={() => navigation.goBack()} hitSlop={12}>
